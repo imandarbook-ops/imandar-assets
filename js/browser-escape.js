@@ -1,13 +1,10 @@
 /**
- * Escape screen for browsers that cannot install the PWA.
- *
- * Two layers of detection. Known in app and third party browsers are caught
- * instantly by user agent. Browsers that copy Chrome's user agent, like the
- * WhatsApp in app browser and Chrome Custom Tabs, are caught by capability:
- * real Chrome fires beforeinstallprompt within a few seconds, anything that
- * never does cannot install, so it gets the screen too.
+ * Escape screen for in-app browsers that cannot install the app cleanly.
+ * Known in-app browsers are caught immediately; standard mobile browsers
+ * (like Chrome and Safari) are allowed to proceed normally.
  */
 (function () {
+  var CDN_BASE = "https://cdn.jsdelivr.net/gh/imandarbook-ops/imandar-assets@main/";
   var currentUrl = window.location.href;
   var userAgent = navigator.userAgent || "";
 
@@ -20,12 +17,9 @@
 
   var isAndroidDevice = /android/i.test(userAgent);
   var isAppleDevice = /iphone|ipad|ipod/i.test(userAgent);
-  var isRunningStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
-
-  var isOtherAndroidBrowser = /SamsungBrowser|EdgA|OPR|Opera|Firefox|UCBrowser|MiuiBrowser|HeyTapBrowser|VivoBrowser|DuckDuckGo|YaBrowser/i.test(userAgent);
-  var looksLikeAndroidChrome = isAndroidDevice && /Chrome\/\d/.test(userAgent) &&
-    !isGenericAndroidWebView && !isOtherAndroidBrowser && !isInAppBrowser;
-  var isAppleSafari = isAppleDevice && !isInAppBrowser && !/CriOS|FxiOS|EdgiOS|OPT\/|DuckDuckGo|YaBrowser/i.test(userAgent);
+  var isRunningStandalone =
+    window.matchMedia("(display-mode: standalone)").matches ||
+    window.navigator.standalone === true;
 
   var targetBrowserName = isAppleDevice ? "Safari" : "Chrome";
   var detectedBrowserLabel = "this browser";
@@ -35,7 +29,6 @@
   else if (isSnapchat) detectedBrowserLabel = "Snapchat";
 
   var screenIsShowing = false;
-  var installPromptSeen = false;
 
   var APP_NAME = "Imandar Book";
   var APP_DEVELOPER = "Imandar";
@@ -43,26 +36,33 @@
   var APP_REVIEWS = "1K reviews";
   var APP_DOWNLOADS = "10K+";
   var APP_AGE = "12+";
+  var APP_ICON = CDN_BASE + "icon.png";
   var SCREENSHOTS = [
-    "screenshots/screenshot-1.png",
-    "screenshots/screenshot-2.png",
-    "screenshots/screenshot-3.png",
-    "screenshots/screenshot-4.png",
-    "screenshots/screenshot-5.png"
+    CDN_BASE + "screenshots/screenshot-1.png",
+    CDN_BASE + "screenshots/screenshot-2.png",
+    CDN_BASE + "screenshots/screenshot-3.png",
+    CDN_BASE + "screenshots/screenshot-4.png",
+    CDN_BASE + "screenshots/screenshot-5.png"
   ];
 
   function buildChromeIntentUrl() {
     var urlWithoutScheme = currentUrl.replace(/^https?:\/\//, "");
-    return "intent://" + urlWithoutScheme +
+    return (
+      "intent://" +
+      urlWithoutScheme +
       "#Intent;scheme=https;action=android.intent.action.VIEW;" +
-      "category=android.intent.category.BROWSABLE;package=com.android.chrome;end";
+      "category=android.intent.category.BROWSABLE;package=com.android.chrome;end"
+    );
   }
 
   function buildDefaultBrowserIntentUrl() {
     var urlWithoutScheme = currentUrl.replace(/^https?:\/\//, "");
-    return "intent://" + urlWithoutScheme +
+    return (
+      "intent://" +
+      urlWithoutScheme +
       "#Intent;scheme=https;action=android.intent.action.VIEW;" +
-      "category=android.intent.category.BROWSABLE;end";
+      "category=android.intent.category.BROWSABLE;end"
+    );
   }
 
   function escapeToRealBrowser() {
@@ -78,7 +78,8 @@
 
   function copyLinkToClipboard(feedbackElement) {
     function markCopied() {
-      feedbackElement.textContent = "Link copied. Open " + targetBrowserName + " and paste it in the address bar.";
+      feedbackElement.textContent =
+        "Link copied. Open " + targetBrowserName + " and paste it in the address bar.";
       feedbackElement.style.display = "block";
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -103,20 +104,28 @@
       document.body.removeChild(tempField);
       onDone();
     } catch (error) {
-      feedbackElement.textContent = "Copy this link and open it in " + targetBrowserName + ": " + currentUrl;
+      feedbackElement.textContent =
+        "Copy this link and open it in " + targetBrowserName + ": " + currentUrl;
       feedbackElement.style.display = "block";
     }
   }
 
   function menuInstruction() {
     if (!isInAppBrowser) {
-      return "If the button does not work, tap <b>Copy link instead</b>, open " +
-        targetBrowserName + ", and paste it in the address bar.";
+      return (
+        "If the button does not work, tap <b>Copy link instead</b>, open " +
+        targetBrowserName +
+        ", and paste it in the address bar."
+      );
     }
     if (isAppleDevice) {
-      return "Tip: tap the <b>compass</b> icon at the bottom, or the <b>&#8943;</b> menu, and choose <b>Open in Safari</b>.";
+      return (
+        "Tip: tap the <b>compass</b> icon at the bottom, or the <b>&#8943;</b> menu, and choose <b>Open in Safari</b>."
+      );
     }
-    return "Tip: you can also tap the <b>&#8942;</b> menu at the top right and choose <b>Open in Chrome</b>.";
+    return (
+      "Tip: you can also tap the <b>&#8942;</b> menu at the top right and choose <b>Open in Chrome</b>."
+    );
   }
 
   var CHROME_ICON =
@@ -126,12 +135,14 @@
     '<path fill="#4caf50" d="M13 32 3 14a24 24 0 0 0 20.7 34l9-15.9A10 10 0 0 1 13 32z"/>' +
     '<path fill="#f44336" d="M24 14h20A24 24 0 0 0 3 14l7.6 13.7A10 10 0 0 1 24 14z"/>' +
     '<circle cx="24" cy="24" r="10" fill="#fff"/><circle cx="24" cy="24" r="7" fill="#2196f3"/>' +
-    '</svg>';
+    "</svg>";
 
   function buildScreenshotStrip() {
     var items = "";
     for (var index = 0; index < SCREENSHOTS.length; index++) {
-      items += '<img class="be-shot" src="' + SCREENSHOTS[index] +
+      items +=
+        '<img class="be-shot" src="' +
+        SCREENSHOTS[index] +
         '" alt="Imandar Book screenshot" loading="lazy" onerror="this.style.display=\'none\'" />';
     }
     return '<div class="be-shots">' + items + "</div>";
@@ -140,11 +151,15 @@
   function showEscapeScreen(customWarning) {
     if (screenIsShowing) return;
     screenIsShowing = true;
-    try { document.body.style.overflow = "hidden"; } catch (error) {}
+    try {
+      document.body.style.overflow = "hidden";
+    } catch (error) {}
 
-    var warningText = customWarning || (isInAppBrowser
-      ? "You are viewing inside " + detectedBrowserLabel + ". Install is not available here."
-      : "This browser cannot install the app. " + targetBrowserName + " is required.");
+    var warningText =
+      customWarning ||
+      (isInAppBrowser
+        ? "You are viewing inside " + detectedBrowserLabel + ". Install is not available here."
+        : "This browser cannot install the app. " + targetBrowserName + " is required.");
 
     var styleTag = document.createElement("style");
     styleTag.id = "be-style";
@@ -185,31 +200,55 @@
     overlay.id = "be-overlay";
     overlay.innerHTML =
       '<div id="be-inner">' +
-        '<div class="be-warn"><span>&#9888;</span><span>' + warningText + "</span></div>" +
-        '<div class="be-head">' +
-          '<img class="be-icon" src="icon.png" alt="Imandar Book" />' +
-          "<div>" +
-            '<div class="be-title">' + APP_NAME + "</div>" +
-            '<div class="be-dev">' + APP_DEVELOPER + "</div>" +
-            '<div class="be-meta">Contains ads &middot; In app purchases</div>' +
-          "</div>" +
-        "</div>" +
-        '<div class="be-stats">' +
-          '<div class="be-stat"><div class="top">' + APP_RATING + ' <span style="color:#5f6368">&#9733;</span></div>' +
-            '<div class="sub">' + APP_REVIEWS + "</div></div>" +
-          '<div class="be-div"></div>' +
-          '<div class="be-stat"><div class="top">' + APP_DOWNLOADS + '</div><div class="sub">Downloads</div></div>' +
-          '<div class="be-div"></div>' +
-          '<div class="be-stat"><div class="top"><span class="be-age-box">' + APP_AGE + '</span></div><div class="sub">Rated for ' + APP_AGE + "</div></div>" +
-        "</div>" +
-        buildScreenshotStrip() +
-        '<div class="be-cta">' +
-          '<button class="be-primary" id="be-open" type="button">' + CHROME_ICON + " Open in " + targetBrowserName + "</button>" +
-          '<button class="be-secondary" id="be-copy" type="button">Copy link instead</button>' +
-          '<p class="be-feedback" id="be-feedback"></p>' +
-          '<p class="be-hint">' + menuInstruction() + "</p>" +
-        "</div>" +
-        '<div class="be-safe">Secure &middot; Official Imandar Book</div>' +
+      '<div class="be-warn"><span>&#9888;</span><span>' +
+      warningText +
+      "</span></div>" +
+      '<div class="be-head">' +
+      '<img class="be-icon" src="' +
+      APP_ICON +
+      '" alt="Imandar Book" />' +
+      "<div>" +
+      '<div class="be-title">' +
+      APP_NAME +
+      "</div>" +
+      '<div class="be-dev">' +
+      APP_DEVELOPER +
+      "</div>" +
+      '<div class="be-meta">Contains ads &middot; In app purchases</div>' +
+      "</div>" +
+      "</div>" +
+      '<div class="be-stats">' +
+      '<div class="be-stat"><div class="top">' +
+      APP_RATING +
+      ' <span style="color:#5f6368">&#9733;</span></div>' +
+      '<div class="sub">' +
+      APP_REVIEWS +
+      "</div></div>" +
+      '<div class="be-div"></div>' +
+      '<div class="be-stat"><div class="top">' +
+      APP_DOWNLOADS +
+      '</div><div class="sub">Downloads</div></div>' +
+      '<div class="be-div"></div>' +
+      '<div class="be-stat"><div class="top"><span class="be-age-box">' +
+      APP_AGE +
+      '</span></div><div class="sub">Rated for ' +
+      APP_AGE +
+      "</div></div>" +
+      "</div>" +
+      buildScreenshotStrip() +
+      '<div class="be-cta">' +
+      '<button class="be-primary" id="be-open" type="button">' +
+      CHROME_ICON +
+      " Open in " +
+      targetBrowserName +
+      "</button>" +
+      '<button class="be-secondary" id="be-copy" type="button">Copy link instead</button>' +
+      '<p class="be-feedback" id="be-feedback"></p>' +
+      '<p class="be-hint">' +
+      menuInstruction() +
+      "</p>" +
+      "</div>" +
+      '<div class="be-safe">Secure &middot; Official Imandar Book</div>' +
       "</div>";
     document.body.appendChild(overlay);
 
@@ -225,19 +264,19 @@
     if (overlay) overlay.parentNode.removeChild(overlay);
     var styleTag = document.getElementById("be-style");
     if (styleTag) styleTag.parentNode.removeChild(styleTag);
-    try { document.body.style.overflow = ""; } catch (error) {}
+    try {
+      document.body.style.overflow = "";
+    } catch (error) {}
     screenIsShowing = false;
   }
 
-  // Lets install.js route the Install tap here when no install prompt exists.
   window.showBrowserEscapeScreen = showEscapeScreen;
+  window.hideBrowserEscapeScreen = hideEscapeScreen;
 
-  // Real Chrome proves itself by firing this. If it arrives late on a slow
-  // network after the screen appeared, the screen removes itself.
   window.addEventListener("beforeinstallprompt", function () {
-    installPromptSeen = true;
-    if (screenIsShowing && looksLikeAndroidChrome) hideEscapeScreen();
+    if (screenIsShowing) hideEscapeScreen();
   });
+
   window.addEventListener("appinstalled", function () {
     if (screenIsShowing) hideEscapeScreen();
   });
@@ -245,29 +284,10 @@
   function decideAndShow() {
     if (isRunningStandalone) return;
 
-    var knownNonInstallBrowser = isAndroidDevice ? !looksLikeAndroidChrome : (isAppleDevice ? !isAppleSafari : false);
-    if (knownNonInstallBrowser) {
+    // Only trigger automatically for known in-app browsers (WhatsApp, Instagram, Facebook, Snapchat, WebViews).
+    if (isInAppBrowser) {
       showEscapeScreen();
       setTimeout(escapeToRealBrowser, 800);
-      return;
-    }
-
-    // Looks like Chrome, but WhatsApp's browser and Custom Tabs look the same.
-    // Give real Chrome a few seconds to fire the install prompt, then decide.
-    if (looksLikeAndroidChrome) {
-      setTimeout(function () {
-        if (installPromptSeen || window.deferredInstallPrompt) return;
-        if (window.isAppInstalled === true) return;
-        var installedCheck = navigator.getInstalledRelatedApps
-          ? navigator.getInstalledRelatedApps()
-          : Promise.resolve([]);
-        installedCheck.then(function (relatedApps) {
-          if (relatedApps && relatedApps.length > 0) return;
-          showEscapeScreen("This browser cannot install the app. Open it in Chrome to install.");
-        }).catch(function () {
-          showEscapeScreen("This browser cannot install the app. Open it in Chrome to install.");
-        });
-      }, 3500);
     }
   }
 
